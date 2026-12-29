@@ -31,6 +31,8 @@ interface MarketStats {
   activeListings: number;
   closedTransactions: number;
   benchmarkPricePerSqm: number;
+  benchmarkBasis?: "floor_area" | "land_area" | "unavailable";
+  publisherCadence?: "daily" | "annual";
   benchmarkCurrency: string;
   updatedAt: string;
   priceChangeYoy?: number;
@@ -284,7 +286,7 @@ export function MarketPanel({
               </GradientText>
             </h2>
             <p className="text-[12px] text-[var(--text-tertiary)] mt-0.5">
-              {market.region} · {market.timezone}
+              {market.region} · {market.timezone}{market.publisherCadence ? ` · ${market.publisherCadence === "annual" ? "Annual release" : "Daily refresh"}` : ""}
             </p>
           </div>
           <div className="flex items-center gap-1 shrink-0">
@@ -344,8 +346,8 @@ export function MarketPanel({
                   value={market.closedTransactions}
                 />
                 <StatCard
-                  label="Benchmark /sqm"
-                  value={formatCurrency(usdBenchmark, market.benchmarkCurrency)}
+                  label={market.benchmarkBasis === "floor_area" ? "Floor area /sqm" : "Benchmark /sqm"}
+                  value={market.benchmarkBasis === "unavailable" ? "Not available" : formatCurrency(usdBenchmark, market.benchmarkCurrency)}
                 />
               </div>
 
@@ -385,13 +387,13 @@ export function MarketPanel({
                   <div className="flex items-center justify-between">
                     <span className="text-[12px] text-[var(--text-secondary)]">Local /sqm</span>
                     <span className="text-[12px] font-semibold text-[var(--text-primary)] font-mono tabular-nums">
-                      {formatCurrency(market.benchmarkPricePerSqm, market.benchmarkCurrency)}
+                      {market.benchmarkBasis === "unavailable" ? "Not available" : formatCurrency(market.benchmarkPricePerSqm, market.benchmarkCurrency)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-[12px] text-[var(--text-secondary)]">Local /sqft</span>
                     <span className="text-[12px] font-semibold text-[var(--text-primary)] font-mono tabular-nums">
-                      {formatCurrency(market.benchmarkPricePerSqm / SQM_TO_SQFT, market.benchmarkCurrency)}
+                      {market.benchmarkBasis === "unavailable" ? "Not available" : formatCurrency(market.benchmarkPricePerSqm / SQM_TO_SQFT, market.benchmarkCurrency)}
                     </span>
                   </div>
                 </div>

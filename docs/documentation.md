@@ -229,3 +229,10 @@
 - 2026-06-16 12:45 GST: Verification — ingestion `pytest`: 38/38; API tests: 15/15; `typecheck`: clean.
 - 2026-06-16 13:00 GST: Updated `feature-list.json` (F-E3-04→in_progress, new `api.ingestRead` module, 25 reusable modules) and `CLAUDE.md` (ingestion read-path law + anti-duplication row).
 - 2026-06-16 13:05 GST: Full Taipei ingest (`--force`, no row cap): **421,031** parcel value zones QA-clean. UK HMLR + Japan koji skipped unchanged (silver already present: ~81k transactions, 2,560 koji points).
+
+## Global open-data expansion (2026-12-29)
+- Isolated feature/global-open-data worktree from origin/main; expanded registry from 37/8 to 38/11 sources/connectors.
+- Added Singapore HDB, Bogota UAECD block-value, and Connecticut OPM research adapter (commercial redistribution unconfirmed, disabled in API by default). Corrected NSW PSI license and documented gated Dubai source.
+- Live HDB: 247,884 real rows, zero rejects. Bogota: 41,858 provider fragments combined into 41,823 unique accepted block-years. CT: 10,000 source rows, 7,624 accepted after non-use exclusions/deduplication and 2 missing dates rejected by QA.
+- Preserved new-source grain and pricing semantics on the silver/API/web path. No synthetic parcels, no conflation of floor area and land area, no CT per-area benchmark.
+- Documentation: docs/global-open-data-expansion.md. No deployment or merge.

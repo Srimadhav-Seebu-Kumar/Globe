@@ -299,12 +299,12 @@ export const LandIntelligenceApp = () => {
   );
 
   const selectedMarketBenchmarkPerSqft = useMemo(
-    () => (selectedMarket ? selectedMarket.benchmarkPricePerSqm / SQM_TO_SQFT : null),
+    () => (selectedMarket && selectedMarket.benchmarkBasis !== "unavailable" ? selectedMarket.benchmarkPricePerSqm / SQM_TO_SQFT : null),
     [selectedMarket]
   );
 
   const selectedMarketBenchmarkUsdPerSqm = useMemo(
-    () => (selectedMarket ? toUsd(selectedMarket.benchmarkPricePerSqm, selectedMarket.benchmarkCurrency) : null),
+    () => (selectedMarket && selectedMarket.benchmarkBasis !== "unavailable" && selectedMarket.benchmarkCurrency !== "COP" ? toUsd(selectedMarket.benchmarkPricePerSqm, selectedMarket.benchmarkCurrency) : null),
     [selectedMarket]
   );
 
@@ -1342,7 +1342,7 @@ export const LandIntelligenceApp = () => {
         name: m.name,
         region: m.region,
         countryCode: m.countryCode,
-        askPricePerSqm: m.benchmarkPricePerSqm ?? (askPrices.length > 0 ? askPrices[askPrices.length - 1] : null),
+        askPricePerSqm: m.benchmarkBasis === "unavailable" || m.benchmarkBasis === "floor_area" ? null : m.benchmarkPricePerSqm ?? (askPrices.length > 0 ? askPrices[askPrices.length - 1] : null),
         currencyCode: m.benchmarkCurrency ?? "USD",
         changePercent,
         activityScore: m.activityScore,
@@ -1490,7 +1490,7 @@ export const LandIntelligenceApp = () => {
                     .sort((a, b) => b.activityScore - a.activityScore)
                     .slice(0, 6)
                     .map((m, i) => {
-                      const priceUsd = toUsd(m.benchmarkPricePerSqm, m.benchmarkCurrency);
+                      const priceUsd = m.benchmarkBasis === "unavailable" || m.benchmarkBasis === "floor_area" || m.benchmarkCurrency === "COP" ? null : toUsd(m.benchmarkPricePerSqm, m.benchmarkCurrency);
                       const barColor = m.activityScore > 60 ? "var(--color-accent-success)" : m.activityScore > 30 ? "var(--color-accent-warning)" : "var(--color-accent-danger)";
                       return (
                         <button
@@ -1512,7 +1512,7 @@ export const LandIntelligenceApp = () => {
                             <div className="flex items-baseline justify-between">
                               <span className="text-[13px] font-medium text-[var(--text-primary)] truncate">{m.name}</span>
                               <span className="text-[12px] tabular-nums text-[var(--text-secondary)] ml-2 shrink-0 font-mono">
-                                ${Math.round(priceUsd).toLocaleString()}<span className="text-[10px] text-[var(--text-tertiary)]">/m²</span>
+                                {priceUsd === null ? (m.benchmarkBasis === "unavailable" ? "Total only" : ` ${m.benchmarkCurrency} ${m.benchmarkPricePerSqm.toLocaleString()}/m²`) : `$${Math.round(priceUsd).toLocaleString()}/m²`}
                               </span>
                             </div>
                             <div className="flex items-center gap-3 mt-0.5">
@@ -1697,6 +1697,8 @@ export const LandIntelligenceApp = () => {
                     activeListings: selectedMarket.activeListings,
                     closedTransactions: selectedMarket.closedTransactions,
                     benchmarkPricePerSqm: selectedMarket.benchmarkPricePerSqm,
+                    ...(selectedMarket.benchmarkBasis ? { benchmarkBasis: selectedMarket.benchmarkBasis } : {}),
+                    ...(selectedMarket.publisherCadence ? { publisherCadence: selectedMarket.publisherCadence } : {}),
                     benchmarkCurrency: selectedMarket.benchmarkCurrency,
                     updatedAt: selectedMarket.updatedAt
                   } : null}

@@ -101,10 +101,10 @@ _SG_ODL = License(
 )
 
 _AU_NSW = License(
-    name="NSW Valuer General Property Sales Information terms",
-    url="https://valuation.property.nsw.gov.au",
+    name="Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 (NSW PSI)",
+    url="https://www.nsw.gov.au/housing-and-construction/land-values-nsw/how-to-find-property-sales-information",
     attribution="Source: NSW Valuer General, Property Sales Information",
-    commercial_use=True,
+    commercial_use=False,
 )
 
 _US_OPEN = License(
@@ -301,6 +301,25 @@ REGISTRY: dict[str, SourceDefinition] = {
         fallback_chain=("global-bis-rppi",),
         notes="Verified: plvr.land.moi.gov.tw DownloadSeason zip (HTTP 200). Released 3x/month.",
     ),
+    "co-bogota-block-value": SourceDefinition(
+        code="co-bogota-block-value",
+        name="Bogota UAECD median commercial land reference by city block",
+        country_code="CO",
+        market_code="co-bogota",
+        kind="value_zones",
+        cadence=FreshnessTier.SEMIANNUAL,
+        max_lag_days=430,
+        coverage_tier=CoverageTier.TIER_B,
+        license=License(
+            name="Creative Commons Attribution 4.0",
+            url="https://creativecommons.org/licenses/by/4.0/",
+            attribution="Source: UAECD / IDECA, Datos Abiertos Bogota (modified normalized records)",
+            commercial_use=True,
+        ),
+        connector_implemented=True,
+        fallback_chain=("global-bis-rppi",),
+        notes="Official annual city-block reference estimate, not a parcel valuation or sale; urban and expansion areas, excludes protected/public land. Semiannual refresh check.",
+    ),
     "sg-hdb-resale": SourceDefinition(
         code="sg-hdb-resale",
         name="Singapore HDB resale transactions (data.gov.sg API)",
@@ -311,9 +330,9 @@ REGISTRY: dict[str, SourceDefinition] = {
         max_lag_days=7,
         coverage_tier=CoverageTier.TIER_B,
         license=_SG_ODL,
-        connector_implemented=False,
+        connector_implemented=True,
         fallback_chain=("global-bis-rppi",),
-        notes="Verified: datastore_search API keyless (JSON, resale_price field). URA private-market API needs free key.",
+        notes="Keyless bulk CSV via data.gov.sg; daily HDB resale only, disclosure is month/block, floor-area price per sqm (not land).",
     ),
     "au-nsw-psi": SourceDefinition(
         code="au-nsw-psi",
@@ -327,7 +346,7 @@ REGISTRY: dict[str, SourceDefinition] = {
         license=_AU_NSW,
         connector_implemented=False,
         fallback_chain=("global-bis-rppi",),
-        notes="Verified: valuergeneral.nsw.gov.au/__psi/weekly/<yyyymmdd>.zip and yearly zips (HTTP 206).",
+        notes="Bulk PSI is CC BY-NC-ND 4.0; obtain a separate commercial licence before integrating.",
     ),
     "jp-reinfolib": SourceDefinition(
         code="jp-reinfolib",
@@ -356,7 +375,7 @@ REGISTRY: dict[str, SourceDefinition] = {
         license=_AE_DLD,
         connector_implemented=False,
         fallback_chain=("global-bis-rppi",),
-        notes="Portal verified (now data.dubai); bulk CSV needs a free Dubai Pulse account.",
+        notes="Dubai Land Department portal has downloadable reports with CAPTCHA; historical API requires approved access. No automated bypass.",
     ),
     "us-ct-sales": SourceDefinition(
         code="us-ct-sales",
@@ -367,10 +386,10 @@ REGISTRY: dict[str, SourceDefinition] = {
         cadence=FreshnessTier.SEMIANNUAL,
         max_lag_days=420,
         coverage_tier=CoverageTier.TIER_B,
-        license=_US_OPEN,
-        connector_implemented=False,
+        license=License(name="Connecticut Open Data Portal terms (public records)", url="https://data.ct.gov/terms", attribution="Source: Connecticut Office of Policy and Management", commercial_use=False),
+        connector_implemented=True,
         fallback_chain=("us-fhfa-hpi", "global-bis-rppi"),
-        notes="Verified: data.ct.gov/resource/5mzw-sjtu.json keyless (saleamount + geo point). Full refresh ~annual.",
+        notes="State OPM public records and publisher terms; latest 10,000 annual-release records, exclude non-use coded sales; sale totals only; no area. Commercial redistribution rights unconfirmed.",
     ),
     "us-nyc-rolling-sales": SourceDefinition(
         code="us-nyc-rolling-sales",

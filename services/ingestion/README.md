@@ -37,13 +37,16 @@ never publish), retry with backoff on transient network errors.
 | `tw-moi-land-stats` | Taiwan county announced land values | semiannual | Taiwan OGDL | — |
 | `tw-taipei-land-price` | Taipei parcel 公告現值/公告地價 (TWD/m²) | semiannual | Taipei OGDL | optional `TAIPEI_LAND_RID`, `TAIPEI_LAND_MAX_ROWS`, `TAIPEI_LAND_YEAR` |
 | `cz-csu-avg-prices` | Czech district average property prices | semiannual | data.gov.cz open | `CZ_CSU_CSV_URL` (NKOD distribution) |
+| `sg-hdb-resale` | Singapore HDB resale (floor sqm) | daily | Singapore ODL | - |
+| `co-bogota-block-value` | Bogota official block land-value estimates | annual (semiannual check) | CC BY 4.0 | - |
+| `us-ct-sales` | Connecticut closed sale totals (research only) | annual | portal terms, commercial rights unconfirmed | opt-in local API only |
 | `global-bis-rppi` | BIS global residential price index | quarterly | BIS terms | terminal fallback (~244 country series) |
 
 Fallback chains and required attribution strings live in `registry.py`;
 nothing is ingestible without a registry entry. The registry also catalogs
 **15 official value-zone sources** (Germany BORIS states, Japan 地価公示, Taiwan,
 Switzerland cantons, NL WOZ, etc.) — run `python -m ingestion.main list` and
-filter for `value_zones`. Registry now lists **37 sources** including Belgium
+filter for `value_zones`. Registry now lists **38 sources** including Belgium
 CadGIS (registered), Hong Kong RVD indices, Italy OMI, and Taichung parcels.
 
 ## API silver overlay
@@ -76,3 +79,5 @@ Set `GLOBE_INGEST_DATA_DIR` to relocate the data root (e.g. mounted volume).
 2. Postgres publication: silver JSONL → `source_observation` rows (`F-E3-04`).
 3. Scheduler/queue orchestration + dead-letter handling.
 4. Admin source-health endpoint reading `state/health.json` (`F-E8-01`).
+
+See [global open-data expansion](../../docs/global-open-data-expansion.md) for exact publisher references, source limitations, live results and further coverage plans.

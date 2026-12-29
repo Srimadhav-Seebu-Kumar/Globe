@@ -75,3 +75,50 @@ test("data-layer merges silver when GLOBE_INGEST_DATA_DIR is set", () => {
   }
   resetDataLayerCache();
 });
+test("HDB uses floor-area median and CT leaves per-area benchmark unavailable", () => {
+  const txn = {
+    record_kind: "transaction" as const, record_id: "sg:1", source_record_id: "1",
+    market_code: "sg-national", country_code: "SG", price_state: "closed" as const,
+    amount: 600000, currency_code: "SGD", observed_at: "2026-01-01", freshness: "daily" as const,
+    confidence: "high" as const,
+    provenance: { source_id: "sg-hdb-resale", observed_at: "2026-01-01", ingested_at: "2026-01-02", transformation_version: "sg-v1" },
+    attributes: { floor_area_sqm: 100, area_basis: "floor_area", price_per_sqm: 6000 }
+  };
+  const sg: SilverSourceSnapshot = { sourceCode: "sg-hdb-resale", runId: "1", filePath: "", records: [txn] };
+  const ct: SilverSourceSnapshot = { sourceCode: "us-ct-sales", runId: "1", filePath: "", records: [{ ...txn, country_code: "US", currency_code: "USD", attributes: {} }] };
+  const original = process.env.GLOBE_ENABLE_CT_UNCONFIRMED_LICENSE;
+  try {
+    delete process.env.GLOBE_ENABLE_CT_UNCONFIRMED_LICENSE;
+    assert.equal(buildGoldFromSilver([ct]).markets.length, 0);
+    process.env.GLOBE_ENABLE_CT_UNCONFIRMED_LICENSE = "1";
+    const gold = buildGoldFromSilver([sg, ct]);
+    assert.equal(gold.markets[0]?.benchmarkPricePerSqm, 6000);
+    assert.equal(gold.markets[0]?.benchmarkBasis, "floor_area");
+    assert.equal(gold.markets[1]?.benchmarkPricePerSqm, 0);
+    assert.equal(gold.markets[1]?.benchmarkBasis, "unavailable");
+    assert.equal(gold.parcels.length, 0);
+    assert.equal(gold.listings[0]?.amount, 600000);
+  } finally {
+    if (original === undefined) delete process.env.GLOBE_ENABLE_CT_UNCONFIRMED_LICENSE;
+    else process.env.GLOBE_ENABLE_CT_UNCONFIRMED_LICENSE = original;
+  }
+});
+
+test("Bogota block benchmark preserves estimate semantics and annual cadence", () => {
+  const snapshot: SilverSourceSnapshot = {
+    sourceCode: "co-bogota-block-value", runId: "test", filePath: "",
+    records: sampleSnapshot.records.map((record) => ({
+      ...record, record_id: "bogota:1", source_record_id: "1", market_code: "co-bogota",
+      country_code: "CO", currency_code: "COP", observed_at: "2026-01-01",
+      provenance: { ...record.provenance, source_id: "co-bogota-block-value", ingested_at: new Date().toISOString() }
+    }))
+  };
+  const gold = buildGoldFromSilver([snapshot]);
+  assert.equal(gold.markets[0]?.benchmarkBasis, "land_area");
+  assert.equal(gold.markets[0]?.publisherCadence, "annual");
+  assert.equal(gold.markets[0]?.activeListings, 0);
+  assert.equal(gold.markets[0]?.closedTransactions, 0);
+  assert.equal(gold.listings.length, 0);
+  assert.equal(gold.parcels.length, 0);
+  assert.equal(gold.sourceHealthRows[0]?.successRate30d, null);
+});

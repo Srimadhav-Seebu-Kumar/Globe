@@ -28,6 +28,7 @@ interface MarketMapItem {
   coverageTier: CoverageTier;
   activityScore: number;
   benchmarkPricePerSqm: number;
+  benchmarkBasis?: "floor_area" | "land_area" | "unavailable";
   benchmarkCurrency: string;
 }
 
@@ -1292,7 +1293,7 @@ const createAdaptiveGridFeatureCollection = (
 
   const ranges = viewportHint ? getLongitudeRangesFromCenter(viewportHint.centerLng, viewportHint.lngSpan) : getLongitudeRanges(bounds);
   const marketBenchmarks = marketRows
-    .filter((market) => market.benchmarkPricePerSqm > 0)
+    .filter((market) => market.benchmarkPricePerSqm > 0 && market.benchmarkBasis !== "floor_area" && market.benchmarkBasis !== "unavailable" && FX_TO_USD[market.benchmarkCurrency] !== undefined)
     .map<MarketPoint>((market) => ({
       id: market.id,
       label: `${market.name} benchmark`,

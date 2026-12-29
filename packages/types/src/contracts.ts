@@ -36,6 +36,9 @@ export interface MarketDto {
   activeListings: number;
   closedTransactions: number;
   benchmarkPricePerSqm: number;
+  /** Basis of the per-area price; 0 with unavailable means no measured price. */
+  benchmarkBasis?: "floor_area" | "land_area" | "unavailable";
+  publisherCadence?: "daily" | "annual";
   benchmarkCurrency: string;
   updatedAt: string;
   priceChangeYoy?: number;
@@ -90,9 +93,9 @@ export interface SourceHealthDto {
   marketName: string;
   status: "healthy" | "degraded" | "offline";
   freshnessLagMinutes: number;
-  successRate30d: number;
+  successRate30d: number | null;
   lastIngestedAt: string;
-  licenseState: "active" | "renewal_due";
+  licenseState: "active" | "renewal_due" | "unconfirmed";
 }
 
 export interface ReviewItemDto {

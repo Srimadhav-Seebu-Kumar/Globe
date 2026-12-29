@@ -8,7 +8,7 @@ import type {
   SilverTransactionRecord,
   SilverValueZoneRecord
 } from "./silver-store.js";
-import { marketIdForSilverSource } from "./silver-store.js";
+import { marketIdForSilverSource, readIngestHealth } from "./silver-store.js";
 
 const mapFreshness = (freshness: string): FreshnessTier => {
   if (freshness === "realtime" || freshness === "daily" || freshness === "weekly" || freshness === "stale") {
@@ -30,6 +30,9 @@ const SOURCE_DISPLAY: Record<
   string,
   { sourceName: string; marketName: string; region: string; timezone: string; center: { lng: number; lat: number } }
 > = {
+  "co-bogota-block-value": { sourceName: "UAECD / IDECA (CC BY 4.0)", marketName: "Bogota city-block land estimates", region: "South America", timezone: "America/Bogota", center: { lng: -74.08, lat: 4.65 } },
+  "sg-hdb-resale": { sourceName: "HDB resale flats / data.gov.sg", marketName: "Singapore HDB resale (floor area)", region: "Asia-Pacific", timezone: "Asia/Singapore", center: { lng: 103.82, lat: 1.35 } },
+  "us-ct-sales": { sourceName: "Connecticut Office of Policy and Management", marketName: "Connecticut (sale totals)", region: "North America", timezone: "America/New_York", center: { lng: -72.7, lat: 41.6 } },
   "uk-hmlr-ppd": {
     sourceName: "HM Land Registry Price Paid",
     marketName: "England & Wales",
@@ -144,17 +147,34 @@ export const buildGoldFromSilver = (snapshots: SilverSourceSnapshot[]): SilverGo
   const parcels: ParcelDto[] = [];
   const listings: ListingDto[] = [];
   const sourceHealthRows: SourceHealthDto[] = [];
+  const health = readIngestHealth();
 
   for (const snapshot of snapshots) {
+    // License not explicitly granted for commercial redistribution: local research only.
+    if (snapshot.sourceCode === "us-ct-sales" && process.env.GLOBE_ENABLE_CT_UNCONFIRMED_LICENSE !== "1") continue;
     const meta = SOURCE_DISPLAY[snapshot.sourceCode];
     const marketId = SOURCE_MARKET_OVERRIDE[snapshot.sourceCode] ?? marketIdForSilverSource(snapshot.sourceCode);
     if (!marketId || !meta) {
       continue;
     }
 
-    const zoneValues = snapshot.records.filter(isValueZone).map((record) => record.value_per_sqm);
+    const bogota = snapshot.sourceCode === "co-bogota-block-value";
+    const latestZoneYear = snapshot.records.reduce((year, record) => record.observed_at.slice(0,4) > year ? record.observed_at.slice(0,4) : year, "");
+    const zoneValues = snapshot.records.filter(isValueZone).filter(record => !bogota || record.observed_at.startsWith(latestZoneYear)).map((record) => record.value_per_sqm);
     const txnAmounts = snapshot.records.filter(isTransaction).map((record) => record.amount);
-    const benchmarkPool = zoneValues.length > 0 ? zoneValues : txnAmounts;
+    const singapore = snapshot.sourceCode === "sg-hdb-resale";
+    const ct = snapshot.sourceCode === "us-ct-sales";
+    const isNewSource = bogota || singapore || ct;
+    const lastRun = health[snapshot.sourceCode] as { status?: string; finished_at?: string } | undefined;
+    const lastIngestedAt = snapshot.records.reduce((latest, record) => record.provenance.ingested_at > latest ? record.provenance.ingested_at : latest, "");
+    const lagMinutes = Math.max(0, Math.round((Date.now() - Date.parse(lastIngestedAt)) / 60000));
+    const dueMinutes = (singapore ? 7 : 430) * 1440;
+    const healthy = snapshot.records.length > 0 && (!isNewSource || (lagMinutes <= dueMinutes && lastRun?.status !== "failed" && lastRun?.status !== "blocked_by_qa"));
+    const floorAreaValues = snapshot.records.filter(isTransaction).flatMap((record) => {
+      const area = record.attributes?.floor_area_sqm;
+      return typeof area === "number" && Number.isFinite(area) && area > 0 && record.amount > 0 ? [Math.round(record.amount / area)] : [];
+    });
+    const benchmarkPool = singapore ? floorAreaValues : ct ? [] : zoneValues.length > 0 ? zoneValues : txnAmounts;
     const benchmark = median(benchmarkPool);
     const currency =
       snapshot.records.find((record) => ("currency_code" in record ? record.currency_code : undefined))?.currency_code ??
@@ -175,12 +195,14 @@ export const buildGoldFromSilver = (snapshots: SilverSourceSnapshot[]): SilverGo
       timezone: meta.timezone,
       center: meta.center,
       coverageTier: coverageForSource(snapshot.sourceCode),
-      freshness: mapFreshness(snapshot.records[0]?.freshness ?? "weekly"),
+      freshness: bogota || ct ? "stale" : mapFreshness(snapshot.records[0]?.freshness ?? "weekly"),
+      ...(isNewSource ? { publisherCadence: singapore ? "daily" as const : "annual" as const } : {}),
       confidence: mapConfidence(snapshot.records[0]?.confidence ?? "medium"),
       activityScore: Math.min(95, 40 + Math.log10(Math.max(snapshot.records.length, 1)) * 15),
-      activeListings: estimateCount,
+      activeListings: bogota ? 0 : estimateCount,
       closedTransactions: closedCount,
       benchmarkPricePerSqm: benchmark,
+      ...(singapore ? { benchmarkBasis: "floor_area" as const } : ct ? { benchmarkBasis: "unavailable" as const } : bogota ? { benchmarkBasis: "land_area" as const } : {}),
       benchmarkCurrency: currency,
       updatedAt: latestObserved
     });
@@ -191,17 +213,19 @@ export const buildGoldFromSilver = (snapshots: SilverSourceSnapshot[]): SilverGo
       sourceName: meta.sourceName,
       marketId,
       marketName: meta.marketName,
-      status: snapshot.records.length > 0 ? "healthy" : "degraded",
-      freshnessLagMinutes: 60,
-      successRate30d: 99,
-      lastIngestedAt: latestObserved,
-      licenseState: "active"
+      status: healthy ? "healthy" : "degraded",
+      freshnessLagMinutes: isNewSource && Number.isFinite(lagMinutes) ? lagMinutes : 60,
+      successRate30d: isNewSource ? null : 99,
+      lastIngestedAt: isNewSource ? lastIngestedAt : latestObserved,
+      licenseState: ct ? "unconfirmed" : "active"
     });
 
     let parcelIndex = 0;
     let listingIndex = 0;
     for (const record of snapshot.records) {
       if (isValueZone(record)) {
+        // The block-level estimate is neither a parcel nor a live listing.
+        if (bogota) continue;
         const parcelId = `p-ingest-${snapshot.sourceCode}-${parcelIndex}`;
         parcelIndex += 1;
         const coords = record.geometry?.coordinates;

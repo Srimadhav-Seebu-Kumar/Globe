@@ -11,6 +11,9 @@ from .jp_mlit_koji import MlitKojiConnector
 from .molit_kr import MolitLandTradeConnector
 from .tw_moi_land_stats import TwMoiLandStatsConnector
 from .tw_taipei_land import TwTaipeiLandPriceConnector
+from .co_bogota_values import BogotaValuesConnector
+from .sg_hdb_resale import SingaporeHdbConnector
+from .us_ct_sales import ConnecticutSalesConnector
 
 
 def build_connector(source_code: str) -> Connector:
@@ -31,11 +34,20 @@ def build_connector(source_code: str) -> Connector:
         return GlobalBisRppiConnector()
     if source_code == "cz-csu-avg-prices":
         return CzCsuAvgPricesConnector()
+    if source_code == "co-bogota-block-value":
+        return BogotaValuesConnector()
+    if source_code == "sg-hdb-resale":
+        return SingaporeHdbConnector()
+    if source_code == "us-ct-sales":
+        return ConnecticutSalesConnector()
     raise KeyError(f"no connector implemented for source {source_code!r}")
 
 
 __all__ = [
     "build_connector",
+    "BogotaValuesConnector",
+    "SingaporeHdbConnector",
+    "ConnecticutSalesConnector",
     "CzCsuAvgPricesConnector",
     "DeNrwBorisConnector",
     "GlobalBisRppiConnector",

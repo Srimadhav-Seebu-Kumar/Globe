@@ -10,9 +10,9 @@ interface SourceHealthDto {
   marketName: string;
   status: "healthy" | "degraded" | "offline";
   freshnessLagMinutes: number;
-  successRate30d: number;
+  successRate30d: number | null;
   lastIngestedAt: string;
-  licenseState: "active" | "renewal_due";
+  licenseState: "active" | "renewal_due" | "unconfirmed";
 }
 
 interface ReviewItemDto {
@@ -375,7 +375,7 @@ export default function AdminPage() {
                         <span style={{ color: statusColor(source.status), fontWeight: 600 }}>{source.status}</span>
                       </td>
                       <td>{source.freshnessLagMinutes} min</td>
-                      <td>{source.successRate30d.toFixed(1)}%</td>
+                      <td>{source.successRate30d === null ? "Not measured" : ` ${source.successRate30d.toFixed(1)}%`}</td>
                       <td>{source.licenseState}</td>
                     </tr>
                   ))}

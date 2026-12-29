@@ -67,7 +67,10 @@ const SOURCE_TO_MARKET_ID: Record<string, string> = {
   "tw-moi-land-stats": "m-taiwan-tw",
   "de-nrw-boris": "m-nrw-de",
   "global-bis-rppi": "m-global-benchmark",
-  "cz-csu-avg-prices": "m-prague-cz"
+  "cz-csu-avg-prices": "m-prague-cz",
+  "sg-hdb-resale": "m-singapore-hdb",
+  "co-bogota-block-value": "m-bogota-block-values",
+  "us-ct-sales": "m-connecticut-us"
 };
 
 export const marketIdForSilverSource = (sourceCode: string): string | undefined => SOURCE_TO_MARKET_ID[sourceCode];
