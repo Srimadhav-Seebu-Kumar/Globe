@@ -8,13 +8,24 @@ The engineering focus is **trustworthy data ingestion and incremental market rol
 
 | Capability | Implementation and evidence |
 |---|---|
-| Source catalog | A typed registry defines 37 sources, of which 8 have implemented connectors. It records licensing, expected cadence, attribution and fallback relationships. ([registry](services/ingestion/src/ingestion/registry.py)) |
+| Source catalog | A typed registry defines 38 sources, of which 11 have implemented connectors (including one Connecticut research-only adapter excluded from the API by default). It records licensing, expected cadence, attribution and fallback relationships. ([registry](services/ingestion/src/ingestion/registry.py)) |
 | Reusable ingestion | Fetch, snapshot, checksum, normalize, validate and publish local artifacts; unchanged inputs can be skipped, failed quality checks block publication, and transient HTTP failures can retry with backoff. ([pipeline](services/ingestion/src/ingestion/framework.py)) |
 | Property-data integration | The API reads normalized silver JSONL and maps it into typed market, parcel, listing and source-health payloads. It currently merges those records with demo fixtures. ([read model](apps/api/src/data-layer.ts)) |
 | Product experience | Next.js user and admin applications with globe/map interfaces, market filters, confidence/coverage labels, watchlists and review surfaces; TypeScript HTTP API with route definitions and authentication/role checks. ([routes](apps/api/src/router.ts)) |
 | Deployment design | Docker images, GitHub Actions and AWS App Runner/ECR deployment automation for API, web and admin. A configured workflow is not evidence of a successful deployment. ([deployment guide](infra/aws/README.md)) |
 
-**Status:** Working prototype with implemented ingestion adapters. No verified production deployment, active-user count, transaction volume, accuracy or latency benchmark is claimed. The latest inspected deployment workflow attempts failed during AWS credential configuration. Valuation is a bootstrap placeholder, not a trained appraisal model. See the [implementation and architecture specification](docs/architecture.md) and [roadmap](docs/roadmap.md) for the boundary between current functionality and proposed work.
+### Documented live ingestion results
+
+The December 2026 expansion validated two official property-data feeds:
+
+| Source | Ingestion result | Meaning of the data |
+|---|---|---|
+| Singapore HDB resale | **247,884 normalized records, zero rejected** | Completed public-housing resale prices in SGD, with floor area for price per square metre. |
+| Bogotá municipal land values | **41,858 polygon fragments consolidated into 41,823 unique block-year records**, zero numerical conflicts | Official estimated land value per square metre in COP by city block, not completed sales. |
+
+The pipeline preserves source attribution and raw snapshot checksums. It keeps floor-area resale prices separate from estimated land values, rather than treating the two as interchangeable. The API reads a configurable subset of normalized records (10,000 per source by default) and still merges demo fixtures. These are documented ingestion results, not production traffic, coverage, valuation accuracy or latency benchmarks. See the [live-run notes and source terms](docs/global-open-data-expansion.md).
+
+**Status:** Working prototype with implemented ingestion adapters. No verified production deployment, active-user count, product transaction volume, valuation accuracy or latency benchmark is claimed. The latest inspected deployment workflow attempts failed during AWS credential configuration. Valuation is a bootstrap placeholder, not a trained appraisal model. See the [implementation and architecture specification](docs/architecture.md) and [roadmap](docs/roadmap.md) for the boundary between current functionality and proposed work.
 
 ## System design
 
